@@ -2,6 +2,6 @@
   "name": "glass-showcase",
   "version": "1.0.0",
   "private": true,
-  "description": "Minimal glass project showcase with a single-password admin portal",
+  "description": "Glass portfolio with a secure admin panel, analytics, contact form and PWA (free-tier friendly)",
   "engines": { "node": ">=18" }
 }

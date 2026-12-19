@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="<!--LANG-->">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--META-->
+<meta name="theme-color" content="#0c0e16">
+<link rel="icon" type="image/png" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/theme.js"></script>
+<script src="/i18n.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<!--ACCENT-->
+</head>
+<body class="public subpage" data-page="project">
+<div class="wrap">
+  <header class="top">
+    <a class="brand" id="brand" href="/"></a>
+    <div class="top-actions">
+      <select class="lang-select" id="langSelect" data-i18n-aria="language" aria-label="Language" hidden></select>
+      <button class="btn btn-sm theme-toggle" id="themeToggle" type="button"></button>
+    </div>
+  </header>
+  <main id="projectView" class="project-view" aria-live="polite"></main>
+  <footer>
+    <p>© <span id="y"></span> <span data-i18n="rights">All rights reserved.</span></p>
+    <nav class="foot-links" aria-label="Legal">
+      <a href="/privacy" data-i18n="privacy">Privacy Policy</a>
+      <a href="/terms" data-i18n="terms">Terms and Conditions</a>
+      <a href="/cookies" data-i18n="cookie_policy">Cookie Policy</a>
+      <button type="button" class="linklike" data-cookie-settings data-i18n="cookie_settings">Cookie settings</button>
+    </nav>
+  </footer>
+</div>
+<!--BOOT-->
+<script src="/accent.js"></script>
+<script src="/common.js"></script>
+<script src="/consent.js"></script>
+<script src="/analytics.js"></script>
+<script src="/subpage.js"></script>
+<script src="/pwa.js"></script>
+</body>
+</html>

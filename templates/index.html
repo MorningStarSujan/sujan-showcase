@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="<!--LANG-->">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!--META-->
+<meta name="theme-color" content="#0c0e16">
+<link rel="icon" type="image/png" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/theme.js"></script>
+<script src="/i18n.js"></script>
+<link rel="stylesheet" href="/styles.css">
+<!--ACCENT-->
+</head>
+<body class="public" data-page="home">
+<a class="skip" href="#projects" data-i18n="skip">Skip to projects</a>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" id="brand" href="#home" hidden></a>
+    <nav class="nav" id="nav" aria-label="Primary" hidden></nav>
+    <div class="top-actions">
+      <select class="lang-select" id="langSelect" data-i18n-aria="language" aria-label="Language" hidden></select>
+      <button class="btn btn-sm theme-toggle" id="themeToggle" type="button"></button>
+      <a class="btn btn-sm btn-grad" id="adminLink" href="/admin">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+        <span id="adminLabel"></span>
+      </a>
+      <button class="btn btn-sm nav-toggle" id="navToggle" type="button" data-i18n-aria="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="glass empty" id="loading" role="status" data-i18n="loading">Loading…</div>
+  <div id="content" hidden>
+  <!-- Profile-driven sections: every heading, paragraph, link and the image come from the admin panel. -->
+  <section class="intro" id="home" hidden>
+    <div class="intro-copy">
+      <h1 id="heroTitle"><span class="greet" id="heroGreeting" hidden></span><span class="name" id="heroName" hidden></span></h1>
+      <p class="lead" id="heroDesc" hidden></p>
+      <div class="cta" id="heroCta" hidden></div>
+    </div>
+    <div class="avatar-wrap" data-avatar hidden><div class="avatar"><img alt="" decoding="async"></div></div>
+  </section>
+
+  <section class="about glass" id="about" hidden>
+    <div class="avatar-wrap" data-avatar hidden><div class="avatar"><img alt="" decoding="async"></div></div>
+    <div class="about-copy">
+      <h2 id="aboutHeading" hidden></h2>
+      <p class="sub" id="aboutSub" hidden></p>
+      <div class="about-scroll" id="aboutScroll" tabindex="0" role="region" aria-label="About text"><div class="about-body" id="aboutBody"></div></div>
+    </div>
+  </section>
+
+  <div id="projects">
+  <section class="hero">
+    <h1 data-i18n="projects_title">Things I’ve built and shipped.</h1>
+    <p data-i18n="projects_sub">Websites, apps and games. Open any project to try it live.</p>
+  </section>
+
+  <div class="toolbar">
+    <input id="q" class="search" type="search" placeholder="Search projects" aria-label="Search projects" data-i18n-ph="search" data-i18n-aria="search">
+    <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
+  </div>
+  <div class="chips tag-chips" id="tagChips" role="group" aria-label="Technologies" data-i18n-aria="tags" hidden></div>
+
+  <main class="grid" id="grid" aria-live="polite"></main>
+  </div>
+
+  <section class="testimonials" id="testimonials" hidden>
+    <h2 id="testimonialsHeading"></h2>
+    <div class="quote-grid" id="testimonialsList"></div>
+  </section>
+
+  <section class="certs" id="certificates" hidden>
+    <h2 id="certificatesHeading"></h2>
+    <div class="cert-grid" id="certList"></div>
+  </section>
+
+  <section class="contact glass" id="contact" hidden>
+    <h2 id="contactHeading" hidden></h2>
+    <p class="contact-intro" id="contactIntro" hidden></p>
+    <ul class="contact-list" id="contactList"></ul>
+    <form class="contact-form" id="contactForm" novalidate hidden>
+      <h3 data-i18n="form_title">Send me a message</h3>
+      <div class="row">
+        <div class="field"><label for="cf-name" data-i18n="name">Name</label><input id="cf-name" name="name" autocomplete="name" maxlength="80" required></div>
+        <div class="field"><label for="cf-email" data-i18n="email">Email</label><input id="cf-email" name="email" type="email" autocomplete="email" maxlength="120" required></div>
+      </div>
+      <div class="field"><label for="cf-message" data-i18n="message">Message</label><textarea id="cf-message" name="message" maxlength="2000" rows="5" required></textarea></div>
+      <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <div class="actions"><button class="btn btn-grad" type="submit" id="cf-send" data-i18n="send">Send message</button></div>
+      <p class="msg" id="cf-msg" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+  </div>
+  <footer>
+    <p>© <span id="y"></span> <span data-i18n="rights">All rights reserved.</span></p>
+    <nav class="foot-links" aria-label="Legal">
+      <a href="/privacy" data-i18n="privacy">Privacy Policy</a>
+      <a href="/terms" data-i18n="terms">Terms and Conditions</a>
+      <a href="/cookies" data-i18n="cookie_policy">Cookie Policy</a>
+      <button type="button" class="linklike" data-cookie-settings data-i18n="cookie_settings">Cookie settings</button>
+    </nav>
+  </footer>
+  <div class="offline-note" id="offlineNote" role="status" hidden data-i18n="offline">You are offline. Showing saved content.</div>
+</div>
+<!--BOOT-->
+<script src="/accent.js"></script>
+<script src="/common.js"></script>
+<script src="/consent.js"></script>
+<script src="/analytics.js"></script>
+<script src="/app.js"></script>
+<script src="/extras.js"></script>
+<script src="/contact.js"></script>
+<script src="/profile.js"></script>
+<script src="/live.js"></script>
+<script src="/pwa.js"></script>
+</body>
+</html>

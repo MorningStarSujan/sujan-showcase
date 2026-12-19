@@ -4,53 +4,451 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<title>Admin · Projects</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>◆</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<title>Admin</title>
+<link rel="icon" type="image/png" href="/icons/favicon-32.png">
+<link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/theme.js"></script>
 <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-<div class="wrap">
-  <header class="top">
-    <a class="brand" href="/">Projects</a>
-    <div style="display:flex;gap:.5rem">
-      <a class="btn btn-sm" href="/">View site</a>
-      <button class="btn btn-sm" id="logout" hidden>Sign out</button>
+
+<!-- Sign-in -->
+<section id="login" class="login-screen">
+  <div class="glass auth-card">
+    <a class="auth-close" href="/" aria-label="Close and return to the site">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </a>
+    <div class="tile" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg></div>
+    <p class="eyebrow">Authorized only</p>
+
+    <div class="auth-step" data-step="login">
+      <h1>Admin sign-in</h1>
+      <p class="helper">Use your administrator credentials to manage this site.</p>
+      <div class="field"><label for="adminId">Admin ID</label><input id="adminId" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Your admin ID"></div>
+      <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Your password"></div>
+      <button class="btn btn-grad btn-block" id="signin" type="button">Continue <span aria-hidden="true">→</span></button>
+      <p class="helper" style="margin-top:1rem;text-align:center"><button class="link-btn" id="forgotLink" type="button">Forgot password?</button></p>
     </div>
+
+    <div class="auth-step" data-step="otp" hidden>
+      <h1>Check your email</h1>
+      <p class="helper" id="otpHint">We sent a 6-digit code.</p>
+      <div class="field"><label for="otpCode">Verification code</label><input id="otpCode" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="••••••"></div>
+      <button class="btn btn-grad btn-block" id="otpGo" type="button">Verify <span aria-hidden="true">→</span></button>
+      <p class="helper" style="margin-top:1rem;text-align:center"><button class="link-btn" id="otpResend" type="button">Send a new code</button> · <button class="link-btn" data-back type="button">Back</button></p>
+    </div>
+
+    <div class="auth-step" data-step="totp" hidden>
+      <h1>Two-factor code</h1>
+      <p class="helper">Open your authenticator app and enter the 6-digit code, or use a backup code.</p>
+      <div class="field"><label for="totpCode">Authenticator or backup code</label><input id="totpCode" class="code-input" autocomplete="one-time-code" maxlength="11" autocapitalize="none" placeholder="••••••"></div>
+      <button class="btn btn-grad btn-block" id="totpGo" type="button">Verify <span aria-hidden="true">→</span></button>
+      <p class="helper" style="margin-top:1rem;text-align:center"><button class="link-btn" data-back type="button">Back</button></p>
+    </div>
+
+    <div class="auth-step" data-step="reset" hidden>
+      <h1>Reset password</h1>
+      <p class="helper" id="resetHint">Enter the code we emailed and choose a new password.</p>
+      <div class="field"><label for="resetCode">Email code</label><input id="resetCode" class="code-input" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div>
+      <div class="field" id="resetTotpField" hidden><label for="resetTotp">Authenticator or backup code</label><input id="resetTotp" autocomplete="off" autocapitalize="none"></div>
+      <div class="field"><label for="resetPw">New password <small>(at least 10 characters)</small></label><input id="resetPw" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="resetPw2">Repeat new password</label><input id="resetPw2" type="password" autocomplete="new-password"></div>
+      <button class="btn btn-grad btn-block" id="resetGo" type="button">Set new password</button>
+      <p class="helper" style="margin-top:1rem;text-align:center"><button class="link-btn" data-back type="button">Back to sign-in</button></p>
+    </div>
+
+    <p class="msg" id="loginMsg" role="alert"></p>
+    <p class="secure-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg> Verified on the server</p>
+  </div>
+</section>
+
+<!-- Dashboard -->
+<div id="app" class="shell" hidden>
+  <header class="glass a-top">
+    <div class="a-brand"><span class="tile tile-sm" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg></span>Admin</div>
+    <span class="a-who" id="who"></span>
+    <button class="btn btn-sm theme-toggle" id="themeToggle" type="button"></button>
+    <a class="btn btn-sm" href="/">View site</a>
+    <button class="btn btn-sm" id="logout" type="button">Sign out</button>
   </header>
 
-  <section id="login" class="glass panel login">
-    <h1>Admin</h1>
-    <p style="color:var(--muted);margin-top:.4rem">Enter the admin password to manage projects.</p>
-    <div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
-    <div class="actions"><button class="btn btn-primary" id="signin">Sign in</button></div>
-    <p class="msg" id="loginMsg" role="alert"></p>
-  </section>
+  <div class="a-body">
+    <nav class="glass side" aria-label="Admin sections">
+      <button type="button" data-go="dashboard">Dashboard</button>
+      <button type="button" data-go="header">Header &amp; menu</button>
+      <button type="button" data-go="home">Home &amp; photo</button>
+      <button type="button" data-go="about">About</button>
+      <button type="button" data-go="projects">Projects</button>
+      <button type="button" data-go="testimonials">Testimonials</button>
+      <button type="button" data-go="certificates">Certificates</button>
+      <button type="button" data-go="contact">Contact</button>
+      <button type="button" data-go="inbox">Inbox <span class="badge-pill on" id="inboxBadge" hidden></span></button>
+      <button type="button" data-go="analytics">Analytics</button>
+      <button type="button" data-go="activity">Live activity</button>
+      <button type="button" data-go="site">Appearance &amp; SEO</button>
+      <button type="button" data-go="legal">Legal pages</button>
+      <button type="button" data-go="library">Image library</button>
+      <button type="button" data-go="preview">Live preview</button>
+      <button type="button" data-go="tools">Backup &amp; history</button>
+      <button type="button" data-go="security">Security</button>
+    </nav>
 
-  <section id="dash" class="admin-layout" hidden>
-    <div class="glass panel">
-      <h2 id="formTitle">Add project</h2>
-      <div class="field"><label for="title">Title</label><input id="title" maxlength="80" placeholder="My cool project"></div>
-      <div class="row">
-        <div class="field"><label for="type">Type</label>
-          <select id="type"><option>Website</option><option>App</option><option>Game</option><option>Other</option></select></div>
-        <div class="field"><label for="url">Link</label><input id="url" type="url" placeholder="https://example.com"></div>
-      </div>
-      <div class="field"><label for="desc">Description</label><textarea id="desc" maxlength="600" placeholder="What is it and what does it do?"></textarea></div>
-      <div class="actions">
-        <button class="btn btn-primary" id="save">Add project</button>
-        <button class="btn" id="cancel" hidden>Cancel edit</button>
-      </div>
-      <p class="msg" id="msg" role="status"></p>
-    </div>
-    <div>
-      <h2 style="margin-bottom:1rem" id="count">Projects</h2>
-      <div class="list" id="list"></div>
-    </div>
-  </section>
+    <main class="workspace">
+
+      <section data-view="dashboard">
+        <h2 class="view-title">Dashboard</h2>
+        <div class="stats">
+          <button type="button" class="glass stat" data-go="analytics"><span>Visits (7 days)</span><b id="sVisits">–</b></button>
+          <button type="button" class="glass stat" data-go="inbox"><span>Unread messages</span><b id="sUnread">–</b></button>
+          <button type="button" class="glass stat" data-go="projects"><span>Projects</span><b id="sProjects">–</b></button>
+          <button type="button" class="glass stat" data-go="testimonials"><span>Testimonials</span><b id="sTesti">–</b></button>
+          <button type="button" class="glass stat" data-go="certificates"><span>Certificates</span><b id="sCerts">–</b></button>
+          <button type="button" class="glass stat" data-go="contact"><span>Contact links</span><b id="sContact">–</b></button>
+          <button type="button" class="glass stat" data-go="header"><span>Menu links</span><b id="sNav">–</b></button>
+          <button type="button" class="glass stat" data-go="home"><span>Home section</span><b id="sHome">–</b></button>
+          <button type="button" class="glass stat" data-go="home"><span>Profile photo</span><b id="sPhoto">–</b></button>
+          <button type="button" class="glass stat" data-go="about"><span>About section</span><b id="sAbout">–</b></button>
+          <button type="button" class="glass stat" data-go="security"><span>Email codes</span><b id="sOtp">–</b></button>
+          <button type="button" class="glass stat" data-go="security"><span>Two-factor</span><b id="sTotp">–</b></button>
+        </div>
+        <div class="glass panel" id="notices" hidden></div>
+        <p class="msg" id="dashMsg" role="status"></p>
+      </section>
+
+      <section data-view="header" hidden>
+        <h2 class="view-title">Header &amp; menu</h2>
+        <div class="glass panel" data-section="header">
+          <div class="row">
+            <div class="field"><label for="f-brand">Site name</label><input id="f-brand" data-f="brand" maxlength="60"></div>
+            <div class="field"><label for="f-adminLoginLabel">Admin button label</label><input id="f-adminLoginLabel" data-f="adminLoginLabel" maxlength="30"></div>
+          </div>
+          <div class="field">
+            <label>Menu items <small>(up to 6, drag to reorder)</small></label>
+            <div id="navRows" class="nav-rows"></div>
+            <div><button type="button" class="btn btn-sm" id="addNav">Add menu item</button></div>
+            <small class="hint">Link to a page section with #home, #about or #projects, or use a full https:// link.</small>
+          </div>
+          <div class="row">
+            <div class="field"><label for="f-contactNavLabel">Contact menu label <small>(empty hides it)</small></label><input id="f-contactNavLabel" data-f="contactNavLabel" maxlength="30"></div>
+            <div class="field"><label for="f-defaultTheme">Default theme</label>
+              <select id="f-defaultTheme" data-f="defaultTheme"><option value="system">Match visitor’s device</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+          </div>
+          <div class="actions savebar"><button type="button" class="btn btn-grad" data-save="header">Save changes</button></div>
+          <p class="msg" data-msg role="status"></p>
+        </div>
+      </section>
+
+      <section data-view="home" hidden>
+        <h2 class="view-title">Home &amp; photo</h2>
+        <div class="glass panel" data-section="home">
+          <div class="row">
+            <div class="field"><label for="f-heroGreeting">Greeting line</label><input id="f-heroGreeting" data-f="heroGreeting" maxlength="60"></div>
+            <div class="field"><label for="f-heroName">Main heading (name)</label><input id="f-heroName" data-f="heroName" maxlength="80"></div>
+          </div>
+          <div class="field"><label for="f-heroDescription">Description</label><textarea id="f-heroDescription" data-f="heroDescription" maxlength="400"></textarea></div>
+          <div class="row">
+            <div class="field"><label for="f-primaryLabel">First button label</label><input id="f-primaryLabel" data-f="primaryLabel" maxlength="30"></div>
+            <div class="field"><label for="f-primaryHref">First button link</label><input id="f-primaryHref" data-f="primaryHref" placeholder="#projects" list="linkHints" autocapitalize="none"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="f-secondaryLabel">Second button label</label><input id="f-secondaryLabel" data-f="secondaryLabel" maxlength="30"></div>
+            <div class="field"><label for="f-secondaryHref">Second button link</label><input id="f-secondaryHref" data-f="secondaryHref" placeholder="mailto:you@example.com" list="linkHints" autocapitalize="none"></div>
+          </div>
+          <div class="field"><label for="f-heroContactLabel">Contact button label <small>(empty hides it)</small></label><input id="f-heroContactLabel" data-f="heroContactLabel" maxlength="30"></div>
+          <h3 style="margin-top:1.5rem">Résumé</h3>
+          <div class="row">
+            <div class="field"><label for="f-resumeLabel">Button label <small>(empty uses the default)</small></label><input id="f-resumeLabel" data-f="resumeLabel" maxlength="30"></div>
+            <div class="field"><label for="f-resumeUrl">Or link to a résumé online</label><input id="f-resumeUrl" data-f="resumeUrl" placeholder="https://" autocapitalize="none"></div>
+          </div>
+          <div class="field"><label>Résumé PDF <small>(up to 500 KB)</small></label>
+            <input type="hidden" data-f="resumeFileId">
+            <div class="picker" data-picker="resumeFileId" data-kind="pdf"></div>
+          </div>
+          <div class="actions savebar"><button type="button" class="btn btn-grad" data-save="home">Save changes</button></div>
+          <p class="msg" data-msg role="status"></p>
+        </div>
+
+        <div class="glass panel" id="photoPanel" data-section="photo">
+          <h3>Profile photo</h3>
+          <div class="uploader">
+            <div class="avatar sm" id="photoPreview"><img alt="" hidden><span class="no-img">No photo</span></div>
+            <div class="uploader-side">
+              <input type="file" id="photoFile" accept="image/jpeg,image/png,image/webp" hidden>
+              <div class="actions" style="margin-top:0">
+                <button type="button" class="btn btn-grad" id="photoPick">Upload photo</button>
+                <button type="button" class="btn btn-danger" id="photoRemove" hidden>Remove</button>
+              </div>
+              <small class="hint">JPG, PNG or WebP. It is cropped to a square and shown inside the circle on the Home and About sections.</small>
+              <div class="field"><label for="f-imageAlt">Photo description (for screen readers)</label><input id="f-imageAlt" data-f="imageAlt" maxlength="120"></div>
+              <div class="actions"><button type="button" class="btn btn-sm" data-save="photo">Save description</button></div>
+              <p class="msg" data-msg id="photoMsg" role="status"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section data-view="about" hidden>
+        <h2 class="view-title">About</h2>
+        <div class="glass panel" data-section="about">
+          <div class="field"><label for="f-aboutHeading">Section heading</label><input id="f-aboutHeading" data-f="aboutHeading" maxlength="60"></div>
+          <div class="field"><label for="f-aboutSubtitle">Subtitle</label><input id="f-aboutSubtitle" data-f="aboutSubtitle" maxlength="100"></div>
+          <div class="field"><label for="f-aboutBody">Text</label><textarea id="f-aboutBody" data-f="aboutBody" maxlength="2000" rows="8"></textarea><small class=hint>Leave a blank line between paragraphs. Wrap words in **double asterisks** to make them bold.</small></div>
+          <div class="field"><label><input type="checkbox" data-f="aboutAutoScroll">Scroll the text automatically while the section is in view</label></div>
+          <div class="actions savebar"><button type="button" class="btn btn-grad" data-save="about">Save changes</button></div>
+          <p class="msg" data-msg role="status"></p>
+        </div>
+      </section>
+
+      <section data-view="projects" hidden>
+        <h2 class="view-title">Projects</h2>
+        <div class="admin-layout">
+          <div class="glass panel">
+            <h3 id="formTitle">Add project</h3>
+            <div class="field"><label for="title">Title</label><input id="title" maxlength="80" placeholder="My cool project"></div>
+            <div class="row">
+              <div class="field"><label for="type">Type</label>
+                <select id="type"><option>Website</option><option>App</option><option>Game</option><option>Other</option></select></div>
+              <div class="field"><label for="status">Status</label>
+                <select id="status"><option value="published">Published</option><option value="featured">Featured (shown first)</option><option value="draft">Draft (not shown)</option><option value="hidden">Hidden (not shown)</option></select></div>
+            </div>
+            <div class="field"><label for="url">Link</label><input id="url" type="url" placeholder="https://example.com"></div>
+            <div class="field"><label for="desc">Short description</label><textarea id="desc" maxlength="600" placeholder="What is it and what does it do?"></textarea></div>
+            <div class="field"><label for="details">Details page text <small>(optional)</small></label><textarea id="details" maxlength="3000" rows="5" placeholder="A longer write-up shown on the project page"></textarea></div>
+            <div class="field"><label for="tags">Technologies <small>(comma separated, up to 8)</small></label><input id="tags" placeholder="React, Node.js, PostgreSQL"></div>
+            <div class="field"><label>Screenshot</label><div class="picker" data-picker="#screenshot" data-kind="image"></div><input type="hidden" id="screenshot"></div>
+            <div class="actions">
+              <button class="btn btn-primary" id="save" type="button">Add project</button>
+              <button class="btn" id="cancel" type="button" hidden>Cancel edit</button>
+            </div>
+            <p class="msg" id="msg" role="status"></p>
+          </div>
+          <div>
+            <h3 style="margin-bottom:.4rem" id="count">Projects</h3>
+            <small class="hint">Drag the ⠿ handle (or focus it and press ↑ ↓) to change the order.</small>
+            <div class="list" id="list" style="margin-top:1rem"></div>
+          </div>
+        </div>
+      </section>
+
+      <section data-view="testimonials" hidden>
+        <h2 class="view-title">Testimonials</h2>
+        <div class="admin-layout">
+          <div class="glass panel" id="testiForm"></div>
+          <div><h3 id="testiCount" style="margin-bottom:.4rem">Testimonials</h3><small class="hint">Drag to reorder.</small><div class="list" id="testiList" style="margin-top:1rem"></div></div>
+        </div>
+        <div class="glass panel" data-section="testi-head"><div class="row">
+          <div class="field"><label for="f-testimonialsHeading">Section heading <small>(empty uses the default)</small></label><input id="f-testimonialsHeading" data-f="testimonialsHeading" maxlength="60"></div>
+          <div class="actions" style="align-self:end;margin:0"><button type="button" class="btn btn-sm" data-save="testi-head">Save heading</button></div></div>
+          <p class="msg" data-msg role="status"></p></div>
+      </section>
+
+      <section data-view="certificates" hidden>
+        <h2 class="view-title">Certificates</h2>
+        <div class="admin-layout">
+          <div class="glass panel" id="certForm"></div>
+          <div><h3 id="certCount" style="margin-bottom:.4rem">Certificates</h3><small class="hint">Drag to reorder.</small><div class="list" id="certList" style="margin-top:1rem"></div></div>
+        </div>
+        <div class="glass panel" data-section="cert-head"><div class="row">
+          <div class="field"><label for="f-certificatesHeading">Section heading <small>(empty uses the default)</small></label><input id="f-certificatesHeading" data-f="certificatesHeading" maxlength="60"></div>
+          <div class="actions" style="align-self:end;margin:0"><button type="button" class="btn btn-sm" data-save="cert-head">Save heading</button></div></div>
+          <p class="msg" data-msg role="status"></p></div>
+      </section>
+
+      <section data-view="contact" hidden>
+        <h2 class="view-title">Contact</h2>
+        <div class="glass panel" data-section="contact">
+          <div class="field"><label for="f-contactHeading">Section heading</label><input id="f-contactHeading" data-f="contactHeading" maxlength="60"></div>
+          <div class="field"><label for="f-contactIntro">Intro text</label><textarea id="f-contactIntro" data-f="contactIntro" maxlength="300"></textarea></div>
+          <div class="field">
+            <label>Contact and social links <small>(up to 10, drag to reorder)</small></label>
+            <div id="contactRows" class="nav-rows"></div>
+            <div><button type="button" class="btn btn-sm" id="addContact">Add link</button></div>
+            <small class="hint">Use a profile link, an email address or a phone number. Visitors see the platform’s icon and name only, never the address. Email links get a Copy button.</small>
+          </div>
+          <div class="field"><label><input type="checkbox" data-f="contactFormOn">Show the message form (messages arrive in your Inbox)</label></div>
+          <div class="actions savebar"><button type="button" class="btn btn-grad" data-save="contact">Save changes</button></div>
+          <p class="msg" data-msg role="status"></p>
+        </div>
+      </section>
+
+      <section data-view="inbox" hidden>
+        <h2 class="view-title">Inbox</h2>
+        <div class="list" id="inboxList"></div>
+      </section>
+
+      <section data-view="analytics" hidden>
+        <h2 class="view-title">Analytics</h2>
+        <div class="preview-bar">
+          <label for="rangeSel" class="sr-only">Range</label>
+          <select id="rangeSel" style="width:auto"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select>
+          <small class="hint">Only visitors who accepted analytics are counted. No IP addresses are stored.</small>
+        </div>
+        <div class="stats" id="anStats"></div>
+        <div class="glass panel"><h3>Visits per day</h3><div class="spark" id="spark"></div></div>
+        <div class="cards2">
+          <div class="glass panel"><h3>Countries</h3><div class="bars" id="barCountries"></div></div>
+          <div class="glass panel"><h3>Devices</h3><div class="bars" id="barDevices"></div></div>
+          <div class="glass panel"><h3>Project clicks</h3><div class="bars" id="barProjects"></div></div>
+          <div class="glass panel"><h3>Contact link clicks</h3><div class="bars" id="barContacts"></div></div>
+        </div>
+        <div class="glass panel"><h3>Recent visitors</h3>
+          <p class="hint" style="margin:.3rem 0 .6rem">Place comes from the visitor’s connection (approximate). Coordinates appear only if the visitor allowed precise location, rounded to about 1 km.</p>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Place</th><th>Device</th><th>Page</th><th>Location</th></tr></thead><tbody id="visitRows"></tbody></table></div>
+        </div>
+      </section>
+
+      <section data-view="activity" hidden>
+        <h2 class="view-title"><span class="live-dot" aria-hidden="true"></span>Live activity</h2>
+        <div class="glass panel"><div class="feed" id="feed" aria-live="polite"></div><p class="hint" style="margin-top:.6rem">Updates every few seconds while this page is open.</p></div>
+      </section>
+
+      <section data-view="site" hidden>
+        <h2 class="view-title">Appearance &amp; SEO</h2>
+        <div class="glass panel" data-section="site">
+          <h3>Appearance</h3>
+          <div class="field"><label>Accent color</label>
+            <div class="swatches" id="swatches"></div>
+            <input type="hidden" data-f="accent" id="f-accent">
+          </div>
+          <div class="field"><label><input type="checkbox" data-f="animationsOn">Animations (visitors who prefer reduced motion never see them)</label></div>
+          <div class="row">
+            <div class="field"><label for="f-defaultLang">Default language</label>
+              <select id="f-defaultLang" data-f="defaultLang"><option value="en">English</option><option value="hi">हिन्दी</option><option value="te">తెలుగు</option></select></div>
+            <div class="field"><label>Languages visitors can choose</label>
+              <div class="inline-check-group" id="langChecks"><label class="inline-check"><input type="checkbox" data-lang="en">English</label><label class="inline-check"><input type="checkbox" data-lang="hi">हिन्दी</label><label class="inline-check"><input type="checkbox" data-lang="te">తెలుగు</label></div></div>
+          </div>
+          <h3 style="margin-top:1.5rem">Search &amp; social previews</h3>
+          <div class="field"><label for="f-seoTitle">Page title <small>(empty uses the site name)</small></label><input id="f-seoTitle" data-f="seoTitle" maxlength="70"></div>
+          <div class="field"><label for="f-seoDescription">Description <small>(about 150 characters)</small></label><textarea id="f-seoDescription" data-f="seoDescription" maxlength="200"></textarea></div>
+          <div class="field"><label>Social preview image <small>(1200×630 works best)</small></label>
+            <input type="hidden" data-f="seoImageId"><div class="picker" data-picker="seoImageId" data-kind="image"></div></div>
+          <h3 style="margin-top:1.5rem">Visitor data</h3>
+          <div class="field"><label><input type="checkbox" data-f="analyticsOn">Collect anonymous analytics from visitors who accept (shown in Analytics)</label></div>
+          <div class="field"><label><input type="checkbox" data-f="locationOn">Offer visitors the optional precise-location setting</label></div>
+          <h3 style="margin-top:1.5rem">Maintenance mode</h3>
+          <div class="field"><label><input type="checkbox" data-f="maintenanceOn">Show a maintenance page to visitors (the admin and Live preview keep working)</label></div>
+          <div class="field"><label for="f-maintenanceMessage">Message to visitors</label><textarea id="f-maintenanceMessage" data-f="maintenanceMessage" maxlength="300"></textarea></div>
+          <div class="actions savebar"><button type="button" class="btn btn-grad" data-save="site">Save changes</button></div>
+          <p class="msg" data-msg role="status"></p>
+        </div>
+      </section>
+
+      <section data-view="legal" hidden>
+        <h2 class="view-title">Legal pages</h2>
+        <div class="glass panel" data-section="legal">
+          <p class="hint">Privacy Policy, Terms and Cookie Policy pages are created automatically from the details below and describe what this site really does. Paste your own text to replace any of them (Markdown headings, **bold**, lists). These are templates, not legal advice.</p>
+          <div class="row">
+            <div class="field"><label for="f-policyOwner">Your name or business name</label><input id="f-policyOwner" data-f="policyOwner" maxlength="80"></div>
+            <div class="field"><label for="f-policyEmail">Privacy contact email</label><input id="f-policyEmail" data-f="policyEmail" maxlength="120" type="email"></div>
+          </div>
+          <div class="field"><label for="f-policyPrivacy">Privacy Policy <small>(empty uses the automatic text)</small></label><textarea id="f-policyPrivacy" data-f="policyPrivacy" rows="6" maxlength="8000"></textarea></div>
+          <div class="field"><label for="f-policyTerms">Terms and Conditions <small>(empty uses the automatic text)</small></label><textarea id="f-policyTerms" data-f="policyTerms" rows="6" maxlength="8000"></textarea></div>
+          <div class="field"><label for="f-policyCookies">Cookie Policy <small>(empty uses the automatic text)</small></label><textarea id="f-policyCookies" data-f="policyCookies" rows="6" maxlength="8000"></textarea></div>
+          <p class="hint">View: <a href="/privacy" target="_blank" rel="noopener">Privacy</a> · <a href="/terms" target="_blank" rel="noopener">Terms</a> · <a href="/cookies" target="_blank" rel="noopener">Cookies</a></p>
+          <div class="actions savebar"><button type="button" class="btn btn-grad" data-save="legal">Save changes</button></div>
+          <p class="msg" data-msg role="status"></p>
+        </div>
+      </section>
+
+      <section data-view="library" hidden>
+        <h2 class="view-title">Image library</h2>
+        <div class="glass panel">
+          <div class="actions" style="margin-top:0">
+            <input type="file" id="libFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden>
+            <button type="button" class="btn btn-grad" id="libUpload">Upload image or PDF</button>
+          </div>
+          <small class="hint">Images are resized and converted to a lightweight format in your browser before upload. PDFs up to 500 KB.</small>
+          <p class="msg" id="libMsg" role="status"></p>
+          <div class="lib-grid" id="libGrid"></div>
+        </div>
+      </section>
+
+      <section data-view="preview" hidden>
+        <h2 class="view-title">Live preview</h2>
+        <div class="glass panel">
+          <div class="preview-bar">
+            <span class="device-btns"><button type="button" class="btn btn-sm" data-w="100%" aria-pressed="true">Desktop</button> <button type="button" class="btn btn-sm" data-w="768px" aria-pressed="false">Tablet</button> <button type="button" class="btn btn-sm" data-w="390px" aria-pressed="false">Phone</button></span>
+            <small class="hint">Shows unsaved changes from the forms. Nothing is published until you save.</small>
+          </div>
+          <div class="frame-wrap" id="frameWrap" style="margin-top:1rem"><iframe class="preview-frame" id="previewFrame" title="Site preview" src="about:blank"></iframe></div>
+        </div>
+      </section>
+
+      <section data-view="tools" hidden>
+        <h2 class="view-title">Backup &amp; history</h2>
+        <div class="cards2">
+          <div class="glass panel">
+            <h3>Backup</h3>
+            <p class="hint" style="margin-top:.4rem">Downloads all settings, projects, testimonials and certificates as one file. Messages are not included.</p>
+            <div class="field"><label><input type="checkbox" id="bkFiles">Include images and PDFs (only if the total is small enough)</label></div>
+            <div class="actions"><button type="button" class="btn btn-grad" id="bkDownload">Download backup</button></div>
+            <p class="msg" id="bkMsg" role="status"></p>
+          </div>
+          <div class="glass panel">
+            <h3>Restore</h3>
+            <p class="hint" style="margin-top:.4rem">Replaces current content with a backup file. The current version is kept in History, so you can undo it.</p>
+            <input type="file" id="rsFile" accept="application/json,.json" hidden>
+            <div class="actions"><button type="button" class="btn" id="rsPick">Choose backup file</button></div>
+            <p class="msg" id="rsMsg" role="status"></p>
+          </div>
+        </div>
+        <div class="glass panel"><h3>History &amp; undo</h3>
+          <p class="hint" style="margin:.3rem 0 .8rem">Each save keeps the previous version. Restoring one is itself undoable.</p>
+          <div class="list" id="histList"></div>
+          <p class="msg" id="histMsg" role="status"></p></div>
+        <div class="glass panel"><h3>Weekly report</h3>
+          <p class="hint" style="margin-top:.4rem">A summary is emailed every Monday if email and CRON_SECRET are set up. Send one now to test:</p>
+          <div class="actions"><button type="button" class="btn" id="reportNow">Send report now</button></div><p class="msg" id="reportMsg" role="status"></p></div>
+      </section>
+
+      <section data-view="security" hidden>
+        <h2 class="view-title">Security</h2>
+        <div class="glass panel"><h3>Account</h3>
+          <div class="tbl-wrap"><table class="tbl"><tbody id="secSummary"></tbody></table></div>
+          <div class="actions"><button type="button" class="btn" id="testMail">Send test email</button><button type="button" class="btn btn-danger" id="logoutAll">Sign out all devices</button></div>
+          <p class="msg" id="secMsg" role="status"></p></div>
+        <div class="cards2">
+          <div class="glass panel" data-chg="id"><h3>Change Admin ID</h3>
+            <div class="field"><label for="chg-id">New Admin ID</label><input id="chg-id" autocomplete="off" autocapitalize="none"></div>
+            <div class="field"><label for="chg-id-pw">Current password</label><input id="chg-id-pw" type="password" autocomplete="current-password"></div>
+            <div class="actions"><button type="button" class="btn btn-grad" data-change="id">Change ID</button></div><p class="msg" data-msg role="status"></p></div>
+          <div class="glass panel" data-chg="password"><h3>Change password</h3>
+            <div class="field"><label for="chg-pw">New password <small>(at least 10 characters)</small></label><input id="chg-pw" type="password" autocomplete="new-password"></div>
+            <div class="field"><label for="chg-pw-pw">Current password</label><input id="chg-pw-pw" type="password" autocomplete="current-password"></div>
+            <div class="actions"><button type="button" class="btn btn-grad" data-change="password">Change password</button></div><p class="msg" data-msg role="status"></p></div>
+          <div class="glass panel" data-chg="email"><h3>Change recovery email</h3>
+            <div class="field"><label for="chg-email">New email</label><input id="chg-email" type="email" autocomplete="off"></div>
+            <div class="field"><label for="chg-email-pw">Current password</label><input id="chg-email-pw" type="password" autocomplete="current-password"></div>
+            <div class="actions"><button type="button" class="btn btn-grad" data-change="email">Change email</button></div><p class="msg" data-msg role="status"></p></div>
+          <div class="glass panel"><h3>Two-factor authentication</h3>
+            <p class="hint" id="totpState" style="margin-top:.4rem"></p>
+            <div id="totpSetup" hidden>
+              <p class="hint" style="margin-top:.6rem">In an authenticator app (Google Authenticator, Microsoft Authenticator, Aegis…) add an account with this key, or tap the link on your phone:</p>
+              <code class="secret" id="totpSecret"></code>
+              <p class="hint" style="margin-top:.4rem"><a id="totpUri" href="#">Open in authenticator app</a></p>
+              <div class="field"><label for="totp-confirm">Enter the 6-digit code to confirm</label><input id="totp-confirm" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+            </div>
+            <div id="totpOff" hidden><div class="field"><label for="totp-off-pw">Current password</label><input id="totp-off-pw" type="password" autocomplete="current-password"></div><div class="field"><label for="totp-off-code">Authenticator or backup code</label><input id="totp-off-code" autocomplete="off" autocapitalize="none"></div></div>
+            <div id="totpCodes" hidden><p class="hint" style="margin-top:.6rem"><b>Save these backup codes now.</b> Each works once if you lose your phone. They will not be shown again.</p><div class="codes" id="codesBox"></div></div>
+            <div class="actions"><button type="button" class="btn btn-grad" id="totpStart">Set up 2FA</button><button type="button" class="btn btn-grad" id="totpEnable" hidden>Turn on</button><button type="button" class="btn btn-danger" id="totpDisable" hidden>Turn off 2FA</button></div>
+            <p class="msg" id="totpMsg" role="status"></p></div>
+        </div>
+        <div class="glass panel"><h3>Security log</h3>
+          <p class="hint" style="margin:.3rem 0 .6rem">Sign-ins, failed attempts and account changes (IP addresses are shortened).</p>
+          <div class="tbl-wrap"><table class="tbl"><thead><tr><th>When</th><th>Event</th><th>Result</th><th>IP</th><th>Detail</th></tr></thead><tbody id="secLog"></tbody></table></div></div>
+      </section>
+
+    </main>
+  </div>
 </div>
+
+<datalist id="linkHints"><option value="#home"><option value="#about"><option value="#projects"><option value="#contact"></datalist>
+<datalist id="platformHints"><option value="Instagram"><option value="LinkedIn"><option value="Gmail"><option value="GitHub"><option value="X"><option value="YouTube"><option value="WhatsApp"></datalist>
+<script src="/accent.js"></script>
 <script src="/admin.js"></script>
+<script src="/admin-lists.js"></script>
+<script src="/admin-insights.js"></script>
+<script src="/admin-tools.js"></script>
+<script src="/admin-boot.js"></script>
 </body>
 </html>
