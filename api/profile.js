@@ -1,4 +1,4 @@
-const { getProfile, saveProfile, getPublicBundle, guard, activity, sendError } = require('./_lib');
+const { getProfile, saveProfile, getPublicBundle, guard, sendError } = require('./_lib');
 
 const TEXT_LIMITS = {
   brand: 60, adminLoginLabel: 30,
@@ -137,7 +137,6 @@ module.exports = async (req, res) => {
       if (next[label] && !next[href]) return res.status(400).json({ error: 'Add a link for each button that has a label.' });
     }
     await saveProfile(next);
-    activity('admin', 'Site settings updated');
     return res.status(200).json({ profile: next });
   } catch (e) {
     return sendError(res, e);

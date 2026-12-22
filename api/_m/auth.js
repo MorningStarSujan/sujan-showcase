@@ -6,6 +6,7 @@ const AUTH_KEY = 'showcase:auth';
 const SECRET_KEY = 'showcase:secret';
 const SECLOG_KEY = 'showcase:seclog';
 const SESSION_MS = 12 * 60 * 60 * 1000;
+const SECLOG_TTL = 2 * 24 * 60 * 60; // security history is deleted after 2 days
 
 /* ---------- Secrets and small helpers ---------- */
 let cachedSecret = '';
@@ -156,14 +157,23 @@ const clearHits = (scope, id) => redis(['DEL', `showcase:rl:${scope}:${sha(id).s
 
 async function logSecurity(req, type, ok, note = '') {
   const e = { t: Date.now(), type, ok, ip: maskIp(clientIp(req)), ua: String(req.headers['user-agent'] || '').slice(0, 120), note };
-  await pipeline([['LPUSH', SECLOG_KEY, JSON.stringify(e)], ['LTRIM', SECLOG_KEY, 0, 199]]).catch(() => {});
+  await pipeline([['LPUSH', SECLOG_KEY, JSON.stringify(e)], ['LTRIM', SECLOG_KEY, 0, 199], ['EXPIRE', SECLOG_KEY, SECLOG_TTL]]).then(pruneSecurityLog).catch(() => {});
 }
-const readSecurityLog = async () => (await redis(['LRANGE', SECLOG_KEY, 0, 99])).map((x) => { try { return JSON.parse(x); } catch { return null; } }).filter(Boolean);
+// Removes entries older than 2 days and returns the rest (newest first).
+async function pruneSecurityLog() {
+  const all = (await redis(['LRANGE', SECLOG_KEY, 0, 199])).map((x) => { try { return JSON.parse(x); } catch { return null; } });
+  const cutoff = Date.now() - SECLOG_TTL * 1000;
+  const fresh = all.filter((e) => e && e.t > cutoff);
+  // Trimmed from the old end, so an entry added at the same moment is never lost.
+  if (fresh.length < all.length) await redis(['LTRIM', SECLOG_KEY, 0, -(all.length - fresh.length) - 1]);
+  return fresh;
+}
+const readSecurityLog = async () => (await pruneSecurityLog()).slice(0, 100);
 
 module.exports = {
   getSecret, hmac, sha, rand, safeEqual, clientIp, maskIp, maskEmail,
   hashPassword, verifyPassword, getAuth, saveAuth, adminEmail, checkCredentials,
   makeToken, isAdmin, createChallenge, getChallenge, saveChallenge, dropChallenge, checkEmailCode,
   newTotpSecret, sealSecret, openSecret, matchTotp, newBackupCodes, checkSecondFactor,
-  hits, peek, clearHits, logSecurity, readSecurityLog,
+  hits, peek, clearHits, logSecurity, readSecurityLog, pruneSecurityLog,
 };

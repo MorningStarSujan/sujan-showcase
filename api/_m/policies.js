@@ -20,7 +20,7 @@ This policy explains what information this portfolio website handles. ${contact}
 To reply to messages, keep the site secure, and understand which content is useful. We do not sell personal data or use it for advertising.
 
 ## Who processes data for us
-Hosting (Vercel), the database (Upstash) and, when enabled, email delivery (Resend). Your browser does not contact any advertising or font servers from this site.
+Hosting (Vercel), the database (Upstash) and, when enabled, email delivery (Gmail or Resend). Your browser does not contact any advertising or font servers from this site.
 
 ## How long we keep it
 Messages stay until the owner deletes them. Visit statistics are kept for up to 13 months in aggregate form; the list of recent visits holds the latest 200 entries.

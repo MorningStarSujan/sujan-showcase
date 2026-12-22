@@ -1,4 +1,4 @@
-// Admin: inbox, analytics, live activity feed and the dashboard numbers.
+// Admin: inbox with new-message notifications, analytics and the dashboard numbers.
 
 /* ---------- Dashboard data ---------- */
 async function loadSecurityInfo() { try { secInfo = await authCall({ action: 'me' }); } catch { /* shown as unknown */ } renderDashboard(); renderSecurity && renderSecurity(); }
@@ -66,26 +66,64 @@ async function loadAnalytics() {
 $('#rangeSel').onchange = loadAnalytics;
 onView.analytics = { enter: loadAnalytics };
 
-/* ---------- Live activity feed ---------- */
-let feed = [], feedSince = 0, pollTimer = null, polling = false;
-const FEED_ICON = { visit: '👁', click: '🖱', message: '✉️', download: '⬇️', admin: '⚙️' };
-function renderFeed() {
-  $('#feed').innerHTML = feed.length ? feed.map((e) => `<div><time>${new Date(e.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</time><span>${FEED_ICON[e.type] || '•'} ${esc(e.text)}</span></div>`).join('') : '<small class="hint">Nothing yet. Activity appears here as it happens.</small>';
+/* ---------- Real-time message notifications ---------- */
+// A very small check every few seconds (serverless hosting has no permanent connection).
+let pollTimer = null, polling = false, lastMsgAt = null;
+const baseTitle = document.title;
+function showUnread() {
+  const n = messages.filter((m) => !m.read).length;
+  document.title = n ? `(${n}) ${baseTitle}` : baseTitle;
 }
-async function pollFeed() {
-  if (polling || document.hidden || !token) return;
+function toast(text) {
+  let box = $('#toasts');
+  if (!box) { box = Object.assign(document.createElement('div'), { id: 'toasts' }); box.setAttribute('role', 'status'); document.body.appendChild(box); }
+  const b = Object.assign(document.createElement('button'), { type: 'button', className: 'glass toast', textContent: text });
+  b.onclick = () => { go('inbox'); b.remove(); };
+  box.appendChild(b); setTimeout(() => b.remove(), 8000);
+}
+async function deviceNotify(text) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const opts = { body: text, icon: '/icons/icon-192.png', tag: 'portfolio-message', renotify: true };
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.showNotification('New message', opts); else new Notification('New message', opts);
+  } catch { /* the on-screen notice is still shown */ }
+}
+async function checkMessages() {
+  if (polling || !token) return;
   polling = true;
   try {
-    const j = await api('/api/track?feed=1&since=' + feedSince);
-    if (j.items.length) {
-      feed = [...j.items, ...feed].slice(0, 100); feedSince = Math.max(feedSince, ...j.items.map((i) => i.t));
-      renderFeed();
-      if (j.items.some((i) => i.type === 'message')) loadMessages();
+    const { t } = await api('/api/contact?latest=1');
+    if (lastMsgAt === null) lastMsgAt = t;
+    else if (t > lastMsgAt) {
+      const since = lastMsgAt;
+      await loadMessages();
+      const fresh = messages.filter((m) => m.t > since);
+      if (fresh.length) {
+        const text = fresh.length === 1 ? `New message from ${fresh[0].name}` : `${fresh.length} new messages`;
+        toast(text); deviceNotify(text);
+      }
+      lastMsgAt = t;
     }
+    showUnread();
   } catch { /* try again next tick */ }
   polling = false;
 }
-function startPolling() { if (pollTimer) return; pollFeed(); pollTimer = setInterval(pollFeed, 5000); }
-function stopPolling() { clearInterval(pollTimer); pollTimer = null; feed = []; feedSince = 0; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && token) pollFeed(); });
-onView.activity = { enter: () => { renderFeed(); pollFeed(); } };
+function schedule() {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => { await checkMessages(); if (pollTimer) schedule(); }, document.hidden ? 20000 : 5000);
+}
+function startPolling() { if (pollTimer) return; checkMessages(); schedule(); }
+function stopPolling() { clearTimeout(pollTimer); pollTimer = null; lastMsgAt = null; document.title = baseTitle; const box = $('#toasts'); if (box) box.remove(); }
+document.addEventListener('visibilitychange', () => { if (!pollTimer) return; if (!document.hidden) checkMessages(); schedule(); });
+
+function notifyState() {
+  const ok = 'Notification' in window, p = ok ? Notification.permission : '';
+  $('#notifyBtn').hidden = !ok || p !== 'default';
+  $('#notifyState').textContent = !ok ? 'This browser shows on-screen notices only.' : p === 'granted' ? 'Device notifications are on while this admin page is open.' : p === 'denied' ? 'Notifications are blocked in your browser settings.' : '';
+}
+$('#notifyBtn').onclick = async () => {
+  if (navigator.serviceWorker) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  await Notification.requestPermission(); notifyState();
+};
+notifyState();

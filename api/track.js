@@ -1,8 +1,8 @@
-// Consent-based analytics events, the public "something changed" version check and the admin live feed.
+// Consent-based analytics events, the public "something changed" version check.
 const A = require('./_m/auth');
 const S = require('./_m/stats');
-const { redis, parse } = require('./_m/db');
-const { K, getProfile, guard, activity, sendError } = require('./_lib');
+const { redis } = require('./_m/db');
+const { K, getProfile, guard, sendError } = require('./_lib');
 
 const KEY = /^[\w:.\- ]{1,60}$/;
 const TYPES = new Set(['view', 'loc', 'click', 'download']);
@@ -19,11 +19,6 @@ module.exports = async (req, res) => {
       res.setHeader('Cache-Control', 'no-store');
       if (q.stats) return res.status(200).json(await S.summary(Math.min(90, Math.max(1, Number(q.stats) || 7))));
       if (q.visits) return res.status(200).json({ visits: await S.recentVisits() });
-      if (q.feed) {
-        const since = Number(q.since) || 0;
-        const items = (await redis(['LRANGE', K.activity, 0, 59])).map((x) => parse(x, null)).filter((e) => e && e.t > since);
-        return res.status(200).json({ items, now: Date.now() });
-      }
       return res.status(400).json({ error: 'Unknown request.' });
     }
 
@@ -38,16 +33,13 @@ module.exports = async (req, res) => {
     if (b.t === 'view' || b.t === 'loc') {
       const loc = profile.locationOn && b.loc ? { lat: Number(b.loc.lat), lon: Number(b.loc.lon) } : null;
       if (b.t === 'loc' && !loc) return res.status(204).end();
-      const v = await S.recordView(req, ip, b.k, loc, b.t === 'view');
-      if (v && b.t === 'view') activity('visit', `Visit from ${v.city ? v.city + ', ' : ''}${v.country} (${v.device})`);
+      await S.recordView(req, ip, b.k, loc, b.t === 'view');
     } else if (b.t === 'click') {
       const [kind, ...rest] = String(b.k).split(':');
       if (kind === 'project' || kind === 'contact') await S.recordCount(`${kind === 'project' ? 'p' : 'l'}:${rest.join(':').slice(0, 40)}`);
       else if (kind === 'cert') await S.recordCount(`l:certificate`);
-      activity('click', `Click: ${b.k}`);
     } else if (b.t === 'download') {
       await S.recordCount('dl');
-      activity('download', 'Résumé downloaded');
     }
     return res.status(204).end();
   } catch (e) {

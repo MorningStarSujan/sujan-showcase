@@ -1,7 +1,7 @@
-// Sign-in, email OTP, authenticator (2FA), recovery and credential changes. One endpoint, action-based.
+// Sign-in, authenticator (2FA), recovery and credential changes. One endpoint, action-based.
 const A = require('./_m/auth');
 const { sendMail, mailReady } = require('./_m/mail');
-const { sendError, activity } = require('./_lib');
+const { sendError } = require('./_lib');
 
 const fail = (res, code, error, extra = {}) => res.status(code).json({ error, ...extra });
 const validId = (s) => /^[A-Za-z0-9._@-]{3,40}$/.test(s);
@@ -10,25 +10,18 @@ const validPassword = (s) => typeof s === 'string' && s.length >= 10 && s.length
 const emailActive = (auth) => mailReady() && !!A.adminEmail(auth);
 
 async function sendCode(to, purpose, code) {
-  const what = { login: 'sign in', reset: 'reset your password', change: 'confirm a change to your admin account' }[purpose];
+  const what = { reset: 'reset your password', change: 'confirm a change to your admin account' }[purpose];
   return sendMail({ to, subject: `Your verification code: ${code}`, text: `Use this code to ${what}:\n\n${code}\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email and consider changing your password.` });
 }
 
 async function issue(auth, req, res, how) {
   await A.clearHits('login', A.clientIp(req));
   await A.logSecurity(req, 'signin', true, how);
-  activity('admin', 'Admin signed in');
   return res.status(200).json({ token: await A.makeToken(auth.sv), adminId: auth.id });
 }
 
 // What still has to be proven after the password. Returns the next stage name or '' when done.
-const nextStage = (auth, after) => {
-  const order = [];
-  if (emailActive(auth)) order.push('otp');
-  if (auth.totp && auth.totp.on) order.push('totp');
-  const i = after ? order.indexOf(after) + 1 : 0;
-  return order[i] || '';
-};
+const nextStage = (auth) => (auth.totp && auth.totp.on ? 'totp' : '');
 
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return fail(res, 405, 'Method not allowed');
@@ -44,14 +37,8 @@ module.exports = async (req, res) => {
           await A.logSecurity(req, 'signin', false, 'Wrong ID or password');
           return fail(res, 401, n >= 8 ? 'Too many failed attempts. Try again in 15 minutes.' : 'Invalid Admin ID or password.');
         }
-        const stage = nextStage(auth, '');
+        const stage = nextStage(auth);
         if (!stage) return issue(auth, req, res, 'password');
-        if (stage === 'otp') {
-          const { id, code } = await A.createChallenge('login', {});
-          const sent = await sendCode(A.adminEmail(auth), 'login', code);
-          if (!sent.ok) { await A.dropChallenge(id); return fail(res, 502, 'Could not send the verification email. Check the email settings and try again.'); }
-          return res.status(200).json({ step: 'otp', challenge: id, hint: A.maskEmail(A.adminEmail(auth)), totp: !!(auth.totp && auth.totp.on) });
-        }
         const { id } = await A.createChallenge('login', {}, 'totp');
         return res.status(200).json({ step: 'totp', challenge: id });
       }
@@ -62,37 +49,16 @@ module.exports = async (req, res) => {
         if (!ch || ch.purpose !== 'login') return fail(res, 400, 'This code has expired. Sign in again.');
         const auth = await A.getAuth();
         if (!auth) return fail(res, 400, 'Sign in again.');
-        let ok = false;
-        if (ch.stage === 'otp') {
-          ok = await A.checkEmailCode(b.challenge, ch, b.code);
-          // A backup code can stand in for an email that never arrives.
-          if (!ok && auth.totp && auth.totp.on && /^[0-9a-f]{5}-[0-9a-f]{5}$/i.test(String(b.code || '').trim())) ok = await A.checkSecondFactor(auth, b.code);
-        } else {
-          ch.tries += 1; await A.saveChallenge(b.challenge, ch);
-          ok = ch.tries <= 5 && await A.checkSecondFactor(auth, b.code);
-        }
+        if (ch.stage !== 'totp') return fail(res, 400, 'Sign in again.');
+        ch.tries += 1; await A.saveChallenge(b.challenge, ch);
+        const ok = ch.tries <= 5 && await A.checkSecondFactor(auth, b.code);
         if (!ok) {
           await A.hits('verify', ip, 900);
           await A.logSecurity(req, 'verify', false, ch.stage);
           return fail(res, 401, 'That code is not correct.');
         }
-        const next = nextStage(auth, ch.stage);
-        if (!next || (ch.stage === 'otp' && b.code && /-/.test(String(b.code)))) { await A.dropChallenge(b.challenge); return issue(auth, req, res, ch.stage === 'otp' ? 'email code' : '2FA'); }
-        ch.stage = next; ch.tries = 0; await A.saveChallenge(b.challenge, ch);
-        return res.status(200).json({ step: next, challenge: b.challenge });
-      }
-
-      case 'resend': {
-        const ch = await A.getChallenge(b.challenge);
-        const auth = await A.getAuth();
-        if (!ch || ch.stage !== 'otp' || !auth) return fail(res, 400, 'Sign in again.');
-        if (Date.now() - ch.sentAt < 45000) return fail(res, 429, 'Please wait a moment before asking for another code.');
-        if (await A.hits('resend', ip, 3600) > 10) return fail(res, 429, 'Too many codes requested. Try again later.');
-        const n = await A.createChallenge(ch.purpose, ch.data);
         await A.dropChallenge(b.challenge);
-        const sent = await sendCode(A.adminEmail(auth), ch.purpose, n.code);
-        if (!sent.ok) return fail(res, 502, 'Could not send the verification email.');
-        return res.status(200).json({ step: 'otp', challenge: n.id });
+        return issue(auth, req, res, '2FA');
       }
 
       case 'forgot': {
@@ -148,7 +114,7 @@ module.exports = async (req, res) => {
 
       case 'test-mail': {
         const r = await sendMail({ to: A.adminEmail(auth), subject: 'Test email', text: 'Email is working. Verification codes and weekly reports will arrive here.' });
-        return r.ok ? res.status(200).json({ ok: true }) : fail(res, 502, mailReady() ? 'The email service rejected the message. With the free Resend plan the address must match your Resend account email.' : 'Email is not configured yet.');
+        return r.ok ? res.status(200).json({ ok: true }) : fail(res, 502, mailReady() ? 'The email service rejected the message. Check the email settings. Without a domain, Resend only delivers to your own address.' : 'Email is not configured yet.');
       }
 
       case 'change-start': {

@@ -66,7 +66,9 @@
   </div>
   <div class="chips tag-chips" id="tagChips" role="group" aria-label="Technologies" data-i18n-aria="tags" hidden></div>
 
+  <div class="glass scroller" tabindex="0" role="region" aria-label="Project list" data-i18n-aria="projects_region">
   <main class="grid" id="grid" aria-live="polite"></main>
+  </div>
   </div>
 
   <section class="testimonials" id="testimonials" hidden>
@@ -76,22 +78,30 @@
 
   <section class="certs" id="certificates" hidden>
     <h2 id="certificatesHeading"></h2>
-    <div class="cert-grid" id="certList"></div>
+    <div class="glass scroller" tabindex="0" role="region" aria-labelledby="certificatesHeading"><div class="cert-grid" id="certList"></div></div>
   </section>
 
   <section class="contact glass" id="contact" hidden>
     <h2 id="contactHeading" hidden></h2>
     <p class="contact-intro" id="contactIntro" hidden></p>
-    <ul class="contact-list" id="contactList"></ul>
+    <div class="glass scroller" id="contactScroll" tabindex="0" role="region" aria-labelledby="contactHeading"><ul class="contact-list" id="contactList"></ul></div>
     <form class="contact-form" id="contactForm" novalidate hidden>
       <h3 data-i18n="form_title">Send me a message</h3>
       <div class="row">
         <div class="field"><label for="cf-name" data-i18n="name">Name</label><input id="cf-name" name="name" autocomplete="name" maxlength="80" required></div>
         <div class="field"><label for="cf-email" data-i18n="email">Email</label><input id="cf-email" name="email" type="email" autocomplete="email" maxlength="120" required></div>
       </div>
+      <div class="verify" id="cf-verify">
+        <button class="btn btn-sm" type="button" id="cf-code-send" data-i18n="send_code">Send verification code</button>
+        <div class="verify-code" id="cf-code-box" hidden>
+          <input id="cf-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" aria-label="Verification code" data-i18n-aria="code_label">
+          <button class="btn btn-sm btn-primary" type="button" id="cf-code-check" data-i18n="verify">Verify</button>
+        </div>
+        <p class="msg" id="cf-vmsg" role="status" aria-live="polite" data-i18n="verify_first">Verify your Gmail address to send a message.</p>
+      </div>
       <div class="field"><label for="cf-message" data-i18n="message">Message</label><textarea id="cf-message" name="message" maxlength="2000" rows="5" required></textarea></div>
       <div class="hp" aria-hidden="true"><label>Website<input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <div class="actions"><button class="btn btn-grad" type="submit" id="cf-send" data-i18n="send">Send message</button></div>
+      <div class="actions"><button class="btn btn-grad" type="submit" id="cf-send" data-i18n="send" disabled>Send message</button></div>
       <p class="msg" id="cf-msg" role="status" aria-live="polite"></p>
     </form>
   </section>
@@ -115,6 +125,7 @@
 <script src="/app.js"></script>
 <script src="/extras.js"></script>
 <script src="/contact.js"></script>
+<script src="/scroller.js"></script>
 <script src="/profile.js"></script>
 <script src="/live.js"></script>
 <script src="/pwa.js"></script>

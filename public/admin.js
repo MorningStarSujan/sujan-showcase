@@ -1,4 +1,4 @@
-// Admin core: API helper, sign-in flow (password → email code → authenticator), navigation, and the settings forms.
+// Admin core: API helper, sign-in flow (password → authenticator), navigation, and the settings forms.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -50,14 +50,13 @@ function logout(note) {
 function finish(j) {
   token = j.token; adminId = j.adminId || '';
   sessionStorage.setItem('admin_token', token); sessionStorage.setItem('admin_id', adminId);
-  ['#pw', '#otpCode', '#totpCode', '#resetCode', '#resetPw', '#resetPw2', '#resetTotp'].forEach((s) => { $(s).value = ''; });
+  ['#pw', '#totpCode', '#resetCode', '#resetPw', '#resetPw2', '#resetTotp'].forEach((s) => { $(s).value = ''; });
   show(true); go('dashboard'); loadAll();
 }
 function handleAuth(j) {
   if (j.token) return finish(j);
   challenge = j.challenge;
-  if (j.step === 'otp') { $('#otpHint').textContent = `We sent a 6-digit code to ${j.hint}. It expires in 10 minutes.`; step('otp'); }
-  else if (j.step === 'totp') step('totp');
+  if (j.step === 'totp') step('totp');
 }
 async function guarded(btn, fn) {
   btn.disabled = true; say($('#loginMsg'), '');
@@ -65,9 +64,7 @@ async function guarded(btn, fn) {
   btn.disabled = false;
 }
 $('#signin').onclick = (e) => guarded(e.currentTarget, async () => handleAuth(await authCall({ action: 'login', adminId: $('#adminId').value.trim(), password: $('#pw').value })));
-$('#otpGo').onclick = (e) => guarded(e.currentTarget, async () => handleAuth(await authCall({ action: 'verify', challenge, code: $('#otpCode').value.trim() })));
 $('#totpGo').onclick = (e) => guarded(e.currentTarget, async () => handleAuth(await authCall({ action: 'verify', challenge, code: $('#totpCode').value.trim() })));
-$('#otpResend').onclick = (e) => guarded(e.currentTarget, async () => { const j = await authCall({ action: 'resend', challenge }); challenge = j.challenge; say($('#loginMsg'), 'A new code is on its way.', 'ok'); });
 $('#forgotLink').onclick = (e) => guarded(e.currentTarget, async () => {
   const j = await authCall({ action: 'forgot' });
   challenge = j.challenge; $('#resetHint').textContent = `Enter the code sent to ${j.hint} and choose a new password.`;
@@ -80,7 +77,6 @@ $('#resetGo').onclick = (e) => guarded(e.currentTarget, async () => {
 });
 $$('[data-back]').forEach((b) => { b.onclick = () => { step('login'); challenge = ''; }; });
 ['#adminId', '#pw'].forEach((s) => $(s).addEventListener('keydown', (e) => e.key === 'Enter' && $('#signin').click()));
-$('#otpCode').addEventListener('keydown', (e) => e.key === 'Enter' && $('#otpGo').click());
 $('#totpCode').addEventListener('keydown', (e) => e.key === 'Enter' && $('#totpGo').click());
 $('#logout').onclick = () => logout();
 
@@ -137,7 +133,7 @@ function renderDashboard() {
   $('#sOtp').textContent = secInfo ? (secInfo.emailReady ? 'On' : 'Off') : '–';
   $('#sTotp').textContent = secInfo ? (secInfo.totp ? 'On' : 'Off') : '–';
   const notes = [];
-  if (secInfo && !secInfo.emailReady) notes.push(secInfo.mailConfigured ? 'No recovery email is set. Add ADMIN_EMAIL on the server, or use <b>Security → Change recovery email</b>.' : 'Email is not set up, so sign-in uses only your password. Add <code>RESEND_API_KEY</code> and <code>ADMIN_EMAIL</code> on the server to turn on email codes and password recovery (see README).');
+  if (secInfo && !secInfo.emailReady) notes.push(secInfo.mailConfigured ? 'No recovery email is set. Add ADMIN_EMAIL on the server, or use <b>Security → Change recovery email</b>.' : 'Email is not set up, so password recovery is unavailable. Add <code>RESEND_API_KEY</code> and <code>ADMIN_EMAIL</code> on the server to turn on password recovery (see README).');
   if (secInfo && !secInfo.totp) notes.push('Two-factor authentication is off. You can turn it on under <b>Security</b>.');
   if (profile.maintenanceOn) notes.push('<b>Maintenance mode is on.</b> Visitors see a maintenance page.');
   const box = $('#notices'); box.hidden = !notes.length;

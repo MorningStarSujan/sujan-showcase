@@ -5,7 +5,7 @@ const auth = require('./_m/auth');
 const K = {
   projects: 'showcase:projects', profile: 'showcase:profile', image: 'showcase:profile-image',
   testimonials: 'showcase:testimonials', certificates: 'showcase:certificates',
-  files: 'showcase:files', ver: 'showcase:ver', versions: 'showcase:versions', activity: 'showcase:activity',
+  files: 'showcase:files', ver: 'showcase:ver', versions: 'showcase:versions',
 };
 
 // Site content managed from the admin panel. Nothing is hardcoded in the page.
@@ -56,10 +56,6 @@ const saveProfile = (p, label = 'Site settings') => saveContent(K.profile, p, la
 const saveProjects = (l, label = 'Projects') => saveContent(K.projects, l, label);
 const saveItems = (type, l) => saveContent(K[type], l, type === 'testimonials' ? 'Testimonials' : 'Certificates');
 
-async function activity(type, text) {
-  await pipeline([['LPUSH', K.activity, JSON.stringify({ t: Date.now(), type, text: String(text).slice(0, 160) })], ['LTRIM', K.activity, 0, 99]]).catch(() => {});
-}
-
 // One round trip gives the public site everything it renders.
 async function getPublicBundle() {
   const [p, pr, te, ce, v] = await pipeline([['GET', K.profile], ['GET', K.projects], ['GET', K.testimonials], ['GET', K.certificates], ['GET', K.ver]]);
@@ -86,6 +82,6 @@ const guard = async (req, res) => {
 
 module.exports = {
   K, EMPTY_PROFILE, redis, pipeline, saveContent, getProfile, saveProfile, getProjects, saveProjects, getItems, saveItems,
-  normalizeProject, isPublicProject, slugify, STATUSES, getPublicBundle, activity, sendError, guard,
+  normalizeProject, isPublicProject, slugify, STATUSES, getPublicBundle, sendError, guard,
   isAdmin: auth.isAdmin, safeEqual: auth.safeEqual,
 };

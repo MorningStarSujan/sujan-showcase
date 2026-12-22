@@ -1,5 +1,5 @@
 // Testimonials and certificates: simple ordered lists with a visibility switch.
-const { getItems, saveItems, guard, isAdmin, activity, sendError } = require('./_lib');
+const { getItems, saveItems, guard, isAdmin, sendError } = require('./_lib');
 
 const TYPES = ['testimonials', 'certificates'];
 const FILE_ID = /^[a-z0-9]{6,40}$/;
@@ -16,13 +16,15 @@ function clean(type, b = {}) {
     return { value: { name, role: txt(b.role, 80), text, image, visible } };
   }
   const title = txt(b.title, 100);
+  const pdf = fileId(b.pdf);
+  if (pdf === null) return { error: 'Invalid PDF selection.' };
   if (!title) return { error: 'Add a certificate title.' };
   let url = txt(b.url, 500);
   if (url) {
     if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
     try { new URL(url); } catch { return { error: 'Enter a valid certificate link.' }; }
   }
-  return { value: { title, issuer: txt(b.issuer, 80), date: txt(b.date, 30), url, image, visible } };
+  return { value: { title, issuer: txt(b.issuer, 80), date: txt(b.date, 30), url, image, pdf, visible } };
 }
 
 module.exports = async (req, res) => {
@@ -44,7 +46,6 @@ module.exports = async (req, res) => {
       if (error) return res.status(400).json({ error });
       const item = { id: Date.now().toString(36), createdAt: Date.now(), ...value };
       await saveItems(type, [...list, item]);
-      activity('admin', `${type === 'testimonials' ? 'Testimonial' : 'Certificate'} added`);
       return res.status(201).json({ item });
     }
 

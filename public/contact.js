@@ -52,8 +52,55 @@ async function ensureToken() {
 }
 
 const form = $('#contactForm');
+
+/* ---------- Gmail verification: sending stays blocked until it succeeds ---------- */
+let challengeId = '', proof = '', provenEmail = '';
+const emailValue = () => form.elements.email.value.trim().toLowerCase();
+function verifyNote(key, kind, text) {
+  const el = $('#cf-vmsg');
+  if (key) el.dataset.i18n = key; else delete el.dataset.i18n;
+  el.textContent = text || t(key); el.className = 'msg ' + (kind || '');
+}
+function resetVerify() {
+  challengeId = proof = provenEmail = '';
+  $('#cf-send').disabled = true; $('#cf-code').value = ''; $('#cf-code-box').hidden = true; $('#cf-code-send').hidden = false;
+  verifyNote('verify_first');
+}
+async function contactCall(body) {
+  const r = await fetch('/api/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || t('send_error'));
+  return j;
+}
+$('#cf-code-send').addEventListener('click', async (e) => {
+  const btn = e.currentTarget, email = emailValue();
+  if (!/^[^\s@]+@(gmail|googlemail)\.com$/.test(email)) return verifyNote('gmail_only', 'err');
+  btn.disabled = true; verifyNote('sending');
+  try {
+    await ensureToken();
+    const j = await contactCall({ action: 'send-code', email, token: formToken, website: form.elements.website.value });
+    if (emailValue() === email) { challengeId = j.challenge; provenEmail = email; $('#cf-code-box').hidden = false; verifyNote('code_sent', 'ok'); $('#cf-code').focus(); }
+  } catch (err) { verifyNote('', 'err', err.message); }
+  btn.disabled = false;
+});
+async function checkCode() {
+  const btn = $('#cf-code-check'), email = provenEmail;
+  btn.disabled = true;
+  try {
+    const j = await contactCall({ action: 'verify-code', challenge: challengeId, code: $('#cf-code').value.trim() });
+    if (provenEmail === email && emailValue() === email) {
+      proof = j.proof; $('#cf-code-box').hidden = true; $('#cf-code-send').hidden = true; $('#cf-send').disabled = false; verifyNote('verified', 'ok');
+    }
+  } catch (err) { verifyNote('', 'err', err.message); }
+  btn.disabled = false;
+}
+$('#cf-code-check').addEventListener('click', checkCode);
+$('#cf-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } });
+form.elements.email.addEventListener('input', () => { if (provenEmail && emailValue() !== provenEmail) resetVerify(); });
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!proof || emailValue() !== provenEmail) return verifyNote('verify_first', 'err');
   const msg = $('#cf-msg'), btn = $('#cf-send'), fd = new FormData(form);
   const say = (text, kind) => { msg.textContent = text; msg.className = 'msg ' + (kind || ''); };
   form.querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
@@ -62,14 +109,15 @@ form.addEventListener('submit', async (e) => {
   try {
     const r = await fetch('/api/contact', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: fd.get('name'), email: fd.get('email'), message: fd.get('message'), website: fd.get('website'), token: formToken }),
+      body: JSON.stringify({ name: fd.get('name'), email: fd.get('email'), message: fd.get('message'), website: fd.get('website'), token: formToken, proof }),
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
+      if (j.verify) resetVerify();
       if (j.field) form.elements[j.field]?.setAttribute('aria-invalid', 'true');
       if (r.status === 400 && !j.field) formToken = '';
       say(j.error || t('send_error'), 'err');
-    } else { form.reset(); formToken = ''; say(t('sent'), 'ok'); ensureToken(); }
+    } else { form.reset(); resetVerify(); formToken = ''; say(t('sent'), 'ok'); ensureToken(); }
   } catch { say(t('send_error'), 'err'); }
-  btn.disabled = false;
+  btn.disabled = !proof;
 });

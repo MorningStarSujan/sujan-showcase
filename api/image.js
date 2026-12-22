@@ -1,4 +1,4 @@
-const { getProfile, saveProfile, K, redis, guard, activity, sendError } = require('./_lib');
+const { getProfile, saveProfile, K, redis, guard, sendError } = require('./_lib');
 const { parse } = require('./_m/db');
 
 const IMAGE_KEY = K.image;
@@ -125,7 +125,6 @@ module.exports = async (req, res) => {
       }
       files.unshift(meta);
       await redis(['SET', K.files, JSON.stringify(files)]);
-      activity('admin', `File uploaded: ${name}`);
       return res.status(201).json({ file: meta, files });
     }
 

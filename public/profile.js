@@ -120,6 +120,7 @@
     const p = merged.profile || {};
     window.i18n.configure(p.languages, p.defaultLang);
     setAnimations(p.animationsOn);
+    window.scrollers?.setEnabled(p.animationsOn);
     setAccent(p.accent);
     renderAll();
     $('#loading').hidden = true;

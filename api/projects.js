@@ -1,4 +1,4 @@
-const { getProjects, saveProjects, isPublicProject, slugify, STATUSES, guard, isAdmin, activity, sendError } = require('./_lib');
+const { getProjects, saveProjects, isPublicProject, slugify, STATUSES, guard, isAdmin, sendError } = require('./_lib');
 
 const TYPES = ['Website', 'App', 'Game', 'Other'];
 const FILE_ID = /^[a-z0-9]{6,40}$/;
@@ -48,7 +48,6 @@ module.exports = async (req, res) => {
       const id = Date.now().toString(36);
       const item = { id, createdAt: Date.now(), slug: `${slugify(value.title) || 'project'}-${id}`, ...value };
       await saveProjects([item, ...list]);
-      activity('admin', `Project added: ${item.title}`);
       return res.status(201).json({ project: item });
     }
 
@@ -69,14 +68,12 @@ module.exports = async (req, res) => {
       if (error) return res.status(400).json({ error });
       list[idx] = { ...list[idx], ...value };
       await saveProjects(list);
-      activity('admin', `Project updated: ${value.title}`);
       return res.status(200).json({ project: list[idx] });
     }
 
     if (req.method === 'DELETE') {
       const [gone] = list.splice(idx, 1);
       await saveProjects(list);
-      activity('admin', `Project deleted: ${gone.title}`);
       return res.status(200).json({ ok: true });
     }
 

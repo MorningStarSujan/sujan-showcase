@@ -1,7 +1,7 @@
 // Offline support: the site shell and the last viewed pages keep working without a connection.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`, PAGES = `pages-${VERSION}`, ASSETS = `assets-${VERSION}`;
-const PRECACHE = ['/styles.css', '/theme.js', '/i18n.js', '/accent.js', '/common.js', '/consent.js', '/analytics.js', '/app.js', '/extras.js', '/contact.js', '/profile.js', '/live.js', '/pwa.js', '/subpage.js', '/fonts/inter-latin.woff2', '/icons/icon-192.png'];
+const PRECACHE = ['/styles.css', '/theme.js', '/i18n.js', '/accent.js', '/common.js', '/consent.js', '/analytics.js', '/app.js', '/extras.js', '/contact.js', '/scroller.js', '/profile.js', '/live.js', '/pwa.js', '/subpage.js', '/fonts/inter-latin.woff2', '/icons/icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => Promise.allSettled(PRECACHE.map((u) => c.add(u)))).then(() => self.skipWaiting()));
@@ -62,4 +62,13 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(staleWhileRevalidate(req));
+});
+
+// Tapping a new-message notification brings the admin page forward.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then((list) => {
+    const admin = list.find((c) => new URL(c.url).pathname.startsWith('/admin'));
+    return admin ? admin.focus() : self.clients.openWindow('/admin');
+  }));
 });

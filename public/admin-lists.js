@@ -112,7 +112,7 @@ const ITEM_CFG = {
   },
   certificates: {
     form: '#certForm', list: '#certList', count: '#certCount', noun: 'certificate',
-    fields: [{ k: 'title', l: 'Title', max: 100 }, { k: 'issuer', l: 'Issued by', max: 80 }, { k: 'date', l: 'Date', max: 30 }, { k: 'url', l: 'Verification link', ph: 'https://' }, { k: 'image', l: 'Image (optional)', t: 'image' }, { k: 'visible', l: 'Show on the site', t: 'check' }],
+    fields: [{ k: 'title', l: 'Title', max: 100 }, { k: 'issuer', l: 'Issued by', max: 80 }, { k: 'date', l: 'Date', max: 30 }, { k: 'url', l: 'Verification link', ph: 'https://' }, { k: 'image', l: 'Image (optional)', t: 'image' }, { k: 'pdf', l: 'Certificate PDF (optional, up to 500 KB)', t: 'pdf' }, { k: 'visible', l: 'Show on the site', t: 'check' }],
     line: (x) => x.title, sub: (x) => [x.issuer, x.date].filter(Boolean).join(' · '),
   },
 };
@@ -126,6 +126,7 @@ function buildItemForm(type) {
     const id = `it-${type}-${f.k}`;
     if (f.t === 'textarea') return `<div class="field"><label for="${id}">${f.l}</label><textarea id="${id}" maxlength="${f.max}"></textarea></div>`;
     if (f.t === 'image') return `<div class="field"><label>${f.l}</label><input type="hidden" id="${id}"><div class="picker" data-picker="#${id}" data-kind="image"></div></div>`;
+    if (f.t === 'pdf') return `<div class="field"><label>${f.l}</label><input type="hidden" id="${id}"><div class="picker" data-picker="#${id}" data-kind="pdf"></div></div>`;
     if (f.t === 'check') return `<div class="field"><label><input type="checkbox" id="${id}" checked>${f.l}</label></div>`;
     return `<div class="field"><label for="${id}">${f.l}</label><input id="${id}" maxlength="${f.max || 300}" ${f.ph ? `placeholder="${f.ph}"` : ''} autocapitalize="none"></div>`;
   }).join('') + `<div class="actions"><button type="button" class="btn btn-primary" data-item-save="${type}">Add ${c.noun}</button><button type="button" class="btn" data-item-cancel="${type}" hidden>Cancel edit</button></div><p class="msg" role="status"></p>`;

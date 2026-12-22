@@ -127,9 +127,9 @@ function renderSecurity() {
   const i = secInfo; if (!i) return;
   const row = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
   $('#secSummary').innerHTML = row('Admin ID', esc(i.adminId)) + row('Recovery email', i.email ? esc(i.email) : '<span class="badge-pill warn">Not set</span>')
-    + row('Email codes at sign-in', i.emailReady ? '<span class="badge-pill on">On</span>' : '<span class="badge-pill warn">Off</span> <small>needs RESEND_API_KEY and an email</small>')
+    + row('Email recovery and change codes', i.emailReady ? '<span class="badge-pill on">On</span>' : '<span class="badge-pill warn">Off</span> <small>needs an email sender and address</small>')
     + row('Two-factor (authenticator)', i.totp ? `<span class="badge-pill on">On</span> <small>${i.backupLeft} backup codes left</small>` : '<span class="badge-pill">Off</span>');
-  $('#totpState').textContent = i.totp ? 'Two-factor is on. Sign-in needs your email code and an authenticator code.' : 'Add an authenticator app as an extra step at sign-in.';
+  $('#totpState').textContent = i.totp ? 'Two-factor is on. Sign-in needs your password and an authenticator code.' : 'Add an authenticator app as an extra step at sign-in.';
   $('#totpStart').hidden = i.totp || !$('#totpSetup').hidden; $('#totpOff').hidden = !i.totp; $('#totpDisable').hidden = !i.totp;
 }
 

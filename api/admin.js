@@ -1,5 +1,5 @@
 // Admin tools: backup / restore, version history with undo, and an on-demand report.
-const { K, EMPTY_PROFILE, redis, pipeline, getProfile, getProjects, getItems, saveProfile, saveProjects, saveItems, saveContent, guard, activity, sendError, slugify, STATUSES } = require('./_lib');
+const { K, EMPTY_PROFILE, redis, pipeline, getProfile, getProjects, getItems, saveProfile, saveProjects, saveItems, saveContent, guard, sendError, slugify, STATUSES } = require('./_lib');
 const { parse } = require('./_m/db');
 const { sendWeeklyReport } = require('./_m/report');
 
@@ -30,7 +30,7 @@ const cleanProjects = (l) => (Array.isArray(l) ? l : []).slice(0, 200).filter((p
 }));
 const cleanItems = (type, l) => (Array.isArray(l) ? l : []).slice(0, 100).filter((x) => x && x.id).map((x) => (type === 'testimonials'
   ? { id: str(x.id, 30), createdAt: Number(x.createdAt) || Date.now(), name: str(x.name, 60), role: str(x.role, 80), text: str(x.text, 500), image: fid(x.image), visible: x.visible !== false }
-  : { id: str(x.id, 30), createdAt: Number(x.createdAt) || Date.now(), title: str(x.title, 100), issuer: str(x.issuer, 80), date: str(x.date, 30), url: http(x.url) || '', image: fid(x.image), visible: x.visible !== false }));
+  : { id: str(x.id, 30), createdAt: Number(x.createdAt) || Date.now(), title: str(x.title, 100), issuer: str(x.issuer, 80), date: str(x.date, 30), url: http(x.url) || '', image: fid(x.image), pdf: fid(x.pdf), visible: x.visible !== false }));
 
 module.exports = async (req, res) => {
   try {
@@ -77,7 +77,6 @@ module.exports = async (req, res) => {
         await redis(['SET', K.files, JSON.stringify(meta)]);
         if (/^data:image\/(jpeg|png|webp);base64,/.test(b.files.profile || '')) await redis(['SET', K.image, b.files.profile]);
       }
-      activity('admin', 'Backup restored');
       return res.status(200).json({ ok: true, restoredFiles });
     }
 
@@ -92,7 +91,6 @@ module.exports = async (req, res) => {
       if (!v) return res.status(404).json({ error: 'That version is no longer available.' });
       if (!Object.values(K).includes(v.key) || v.key === K.versions) return res.status(400).json({ error: 'Cannot restore this item.' });
       await saveContent(v.key, parse(v.value, null), `Undo: ${v.label}`);
-      activity('admin', `Restored earlier version of ${v.label}`);
       return res.status(200).json({ ok: true });
     }
 
