@@ -18,6 +18,7 @@ It runs entirely on free tiers: **Vercel** (hosting), **Upstash Redis** (databas
 - Sign-in = password → optional authenticator code. Backup codes are shown once when you turn 2FA on.
 - Five wrong code tries cancel a code. Security log entries are deleted after 2 days. Eight wrong passwords from one address lock sign-in for 15 minutes.
 - **Forgot password?** on the sign-in screen emails a reset code. If email is broken, delete the key `showcase:auth` in the Upstash data browser to fall back to `ADMIN_ID` / `ADMIN_PASSWORD`.
+- You stay signed in on a device until you press **Sign out**.
 - Changing the ID or password signs out every other session; **Sign out all devices** does the same on demand.
 
 ## What lives where

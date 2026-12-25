@@ -5,7 +5,8 @@ const { redis, pipeline, getJson, setJson } = require('./db');
 const AUTH_KEY = 'showcase:auth';
 const SECRET_KEY = 'showcase:secret';
 const SECLOG_KEY = 'showcase:seclog';
-const SESSION_MS = 12 * 60 * 60 * 1000;
+// Sessions last until manual sign-out. Changing the ID or password, or "Sign out all devices", still revokes them.
+const SESSION_MS = 100 * 365 * 24 * 60 * 60 * 1000;
 const SECLOG_TTL = 2 * 24 * 60 * 60; // security history is deleted after 2 days
 
 /* ---------- Secrets and small helpers ---------- */
@@ -69,16 +70,15 @@ async function makeToken(sv) {
   const exp = String(Date.now() + SESSION_MS), body = `${exp}.${sv}`;
   return `${body}.${await hmac(body)}`;
 }
+// Database errors are thrown, not reported as "signed out", so a brief outage never ends a session.
 async function isAdmin(req) {
-  try {
-    const [exp, sv, sig] = (req.headers.authorization || '').replace(/^Bearer /, '').split('.');
-    if (!exp || !sv || !sig) return false;
-    const want = await hmac(`${exp}.${sv}`);
-    const a = Buffer.from(sig), b = Buffer.from(want);
-    if (a.length !== b.length || !crypto.timingSafeEqual(a, b) || Number(exp) <= Date.now()) return false;
-    const auth = await getAuth();
-    return !!auth && String(auth.sv) === sv;
-  } catch { return false; }
+  const [exp, sv, sig] = (req.headers.authorization || '').replace(/^Bearer /, '').split('.');
+  if (!exp || !sv || !sig) return false;
+  const want = await hmac(`${exp}.${sv}`);
+  const a = Buffer.from(sig), b = Buffer.from(want);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b) || Number(exp) <= Date.now()) return false;
+  const auth = await getAuth();
+  return !!auth && String(auth.sv) === sv;
 }
 
 /* ---------- One-time codes ("challenges") ---------- */

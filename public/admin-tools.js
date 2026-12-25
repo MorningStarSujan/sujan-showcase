@@ -162,7 +162,7 @@ $$('[data-change]').forEach((btn) => btn.addEventListener('click', async () => {
       if (!code) { say(msg, 'Cancelled.'); btn.disabled = false; return; }
       j = await authCall({ action: 'change-confirm', challenge: j.challenge, code });
     }
-    if (j.token) { token = j.token; adminId = j.adminId; sessionStorage.setItem('admin_token', token); sessionStorage.setItem('admin_id', adminId); $('#who').textContent = 'Signed in as ' + adminId; }
+    if (j.token) { token = j.token; adminId = j.adminId; storeSession(); $('#who').textContent = 'Signed in as ' + adminId; }
     inputs.forEach((x) => { x.value = ''; });
     say(msg, kind === 'password' ? 'Password changed. Other devices were signed out.' : kind === 'id' ? 'Admin ID changed. Other devices were signed out.' : 'Recovery email changed.', 'ok');
     loadSecurityInfo(); loadSecLog();

@@ -1,6 +1,6 @@
 // Contact form (spam-protected) and the admin inbox.
 const A = require('./_m/auth');
-const { sendMail, mailReady } = require('./_m/mail');
+const { sendMail, mailReady, codeMail } = require('./_m/mail');
 const { geoOf } = require('./_m/stats');
 const { redis, pipeline, parse } = require('./_m/db');
 const { getProfile, guard, sendError } = require('./_lib');
@@ -28,14 +28,15 @@ async function sendCode(b, ip, res) {
   const email = txt(b.email, 120).toLowerCase();
   if (b.website) return res.status(200).json({ ok: true });
   if (await tokenAge(b.token) < 0) return res.status(400).json({ error: 'Please reload the page and try again.' });
-  if (!(await getProfile()).contactFormOn) return res.status(404).json({ error: 'The contact form is turned off.' });
+  const profile = await getProfile();
+  if (!profile.contactFormOn) return res.status(404).json({ error: 'The contact form is turned off.' });
   if (!GMAIL.test(email)) return res.status(400).json({ error: 'Please enter a Gmail address.', field: 'email' });
   if (!mailReady()) return res.status(503).json({ error: 'Email verification is not available right now.' });
   if (await A.hits('code-ip', ip, 3600) > 5 || await A.hits('code-to', mailbox(email), 3600) > 3 || await A.hits('code-all', 'all', 86400) > 100) {
     return res.status(429).json({ error: 'Too many codes requested. Please try again later.' });
   }
   const { id, code } = await A.createChallenge('message', { email });
-  const sent = await sendMail({ to: email, subject: `Your verification code: ${code}`, text: `Use this code to send your message:\n\n${code}\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email.` });
+  const sent = await sendMail({ to: email, subject: `Your verification code: ${code}`, fromName: profile.brand, ...codeMail('Use this code to send your message:', code, 'It expires in 10 minutes. If you did not ask for it, ignore this email.') });
   if (!sent.ok) { await A.dropChallenge(id); return res.status(502).json({ error: 'Could not send the code. Please try again later.' }); }
   return res.status(200).json({ challenge: id });
 }

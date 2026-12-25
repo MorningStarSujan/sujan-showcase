@@ -2,8 +2,11 @@
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-let token = sessionStorage.getItem('admin_token') || '';
-let adminId = sessionStorage.getItem('admin_id') || '';
+// The session is kept in localStorage so it survives closing the tab or browser.
+const stored = (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } };
+function storeSession() { try { localStorage.setItem('admin_token', token); localStorage.setItem('admin_id', adminId); } catch { /* storage unavailable */ } }
+let token = stored('admin_token');
+let adminId = stored('admin_id');
 let profile = {}, projects = [], testimonials = [], certificates = [], messages = [], secInfo = null, stats7 = null;
 let editing = null;
 const onView = {};      // view name -> function run when the view opens (set by the other admin scripts)
@@ -18,12 +21,17 @@ const armed = (btn, label, action) => { // two-step confirm without dialogs
 };
 
 async function api(path, opts = {}) {
+  const sent = token;
   const r = await fetch(path, {
     ...opts,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
   });
   const j = await r.json().catch(() => ({}));
-  if (r.status === 401 && token && !path.startsWith('/api/login')) logout('Session expired. Sign in again.');
+  if (r.status === 401 && sent && sent === token && !path.startsWith('/api/login')) {
+    const newer = stored('admin_token'); // another tab may have just received a fresh token
+    if (newer && newer !== token) { token = newer; adminId = stored('admin_id'); return api(path, opts); }
+    logout('Session expired. Sign in again.');
+  }
   if (!r.ok) throw new Error(j.error || 'Request failed.');
   return j;
 }
@@ -43,13 +51,13 @@ function show(loggedIn) {
 }
 function logout(note) {
   token = ''; adminId = ''; challenge = '';
-  sessionStorage.removeItem('admin_token'); sessionStorage.removeItem('admin_id');
+  try { localStorage.removeItem('admin_token'); localStorage.removeItem('admin_id'); } catch { /* storage unavailable */ }
   show(false); step('login'); say($('#loginMsg'), note, 'err');
   if (typeof stopPolling === 'function') stopPolling();
 }
 function finish(j) {
   token = j.token; adminId = j.adminId || '';
-  sessionStorage.setItem('admin_token', token); sessionStorage.setItem('admin_id', adminId);
+  storeSession();
   ['#pw', '#totpCode', '#resetCode', '#resetPw', '#resetPw2', '#resetTotp'].forEach((s) => { $(s).value = ''; });
   show(true); go('dashboard'); loadAll();
 }
@@ -79,6 +87,15 @@ $$('[data-back]').forEach((b) => { b.onclick = () => { step('login'); challenge 
 ['#adminId', '#pw'].forEach((s) => $(s).addEventListener('keydown', (e) => e.key === 'Enter' && $('#signin').click()));
 $('#totpCode').addEventListener('keydown', (e) => e.key === 'Enter' && $('#totpGo').click());
 $('#logout').onclick = () => logout();
+// Keep other open admin tabs in step with sign-out and token changes.
+window.addEventListener('storage', (e) => {
+  if (e.key !== 'admin_token' && e.key !== null) return;
+  const next = stored('admin_token');
+  if (!next) { if (token) logout(); return; }
+  const wasOut = !token;
+  token = next; adminId = stored('admin_id');
+  if (wasOut) { show(true); go('dashboard'); loadAll(); }
+});
 
 /* ---------- Navigation ---------- */
 function go(view) {
@@ -99,6 +116,7 @@ const CONTROLS = '[data-save], #addNav, #addContact, #photoPick, #photoRemove, #
 async function loadAll() {
   say($('#dashMsg'), 'Loading…');
   lock(CONTROLS, true);
+  if (typeof startPolling === 'function') startPolling(); // alerts must not depend on the other data loading
   const failed = (e) => say($('#dashMsg'), e.message + ' Reload the page to try again.', 'err');
   await Promise.all([
     api('/api/profile').then((j) => { profile = j.profile; fillForms(); renderPhoto(); renderDashboard(); }),

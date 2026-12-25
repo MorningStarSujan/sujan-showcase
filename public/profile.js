@@ -27,6 +27,12 @@
     });
     const hasNav = nav.children.length > 0;
     nav.hidden = !hasNav; toggle.hidden = !hasNav;
+    if (hasNav) { // shown only inside the mobile sidebar
+      const close = document.createElement('button');
+      close.type = 'button'; close.className = 'nav-close'; close.textContent = '×';
+      close.setAttribute('aria-label', 'Close');
+      nav.prepend(close);
+    }
 
     // The admin entry point is always reachable; with no label it shows just the lock icon.
     const link = $('#adminLink');
@@ -179,12 +185,30 @@
 
   /* ---------- Menu ---------- */
   const nav = $('#nav'), toggle = $('#navToggle');
-  const closeNav = () => { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); };
-  toggle.addEventListener('click', () => {
-    const open = nav.classList.toggle('open');
+  const backdrop = $('#navBackdrop');
+  const setNav = (open) => {
+    nav.classList.toggle('open', open);
+    document.documentElement.classList.toggle('nav-open', open);
     toggle.setAttribute('aria-expanded', String(open));
+    if (backdrop) backdrop.hidden = !open;
+  };
+  const closeNav = () => setNav(false);
+  const dismissNav = () => { closeNav(); toggle.focus(); };
+  toggle.addEventListener('click', () => {
+    setNav(!nav.classList.contains('open'));
+    const first = nav.querySelector('.nav-close');
+    if (nav.classList.contains('open') && first) first.focus();
   });
-  nav.addEventListener('click', (e) => { if (e.target.closest('a')) closeNav(); });
+  nav.addEventListener('click', (e) => { if (e.target.closest('.nav-close')) dismissNav(); else if (e.target.closest('a')) closeNav(); });
+  if (backdrop) backdrop.addEventListener('click', dismissNav);
+  document.addEventListener('keydown', (e) => {
+    if (!nav.classList.contains('open')) return;
+    if (e.key === 'Escape') return dismissNav();
+    if (e.key !== 'Tab') return;
+    const items = [...nav.querySelectorAll('button, a')], first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !nav.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && (document.activeElement === last || !nav.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
+  });
   window.addEventListener('resize', () => { if (window.innerWidth > 720) closeNav(); });
 
   /* ---------- Content protection (a deterrent only) ---------- */

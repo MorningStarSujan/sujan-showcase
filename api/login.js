@@ -1,7 +1,7 @@
 // Sign-in, authenticator (2FA), recovery and credential changes. One endpoint, action-based.
 const A = require('./_m/auth');
-const { sendMail, mailReady } = require('./_m/mail');
-const { sendError } = require('./_lib');
+const { sendMail, mailReady, codeMail } = require('./_m/mail');
+const { sendError, getProfile } = require('./_lib');
 
 const fail = (res, code, error, extra = {}) => res.status(code).json({ error, ...extra });
 const validId = (s) => /^[A-Za-z0-9._@-]{3,40}$/.test(s);
@@ -11,7 +11,7 @@ const emailActive = (auth) => mailReady() && !!A.adminEmail(auth);
 
 async function sendCode(to, purpose, code) {
   const what = { reset: 'reset your password', change: 'confirm a change to your admin account' }[purpose];
-  return sendMail({ to, subject: `Your verification code: ${code}`, text: `Use this code to ${what}:\n\n${code}\n\nIt expires in 10 minutes. If you did not ask for it, ignore this email and consider changing your password.` });
+  return sendMail({ to, subject: `Your verification code: ${code}`, fromName: (await getProfile()).brand, ...codeMail(`Use this code to ${what}:`, code, 'It expires in 10 minutes. If you did not ask for it, ignore this email and consider changing your password.') });
 }
 
 async function issue(auth, req, res, how) {

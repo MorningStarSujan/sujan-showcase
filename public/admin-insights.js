@@ -3,7 +3,7 @@
 /* ---------- Dashboard data ---------- */
 async function loadSecurityInfo() { try { secInfo = await authCall({ action: 'me' }); } catch { /* shown as unknown */ } renderDashboard(); renderSecurity && renderSecurity(); }
 async function loadStats7() { try { stats7 = await api('/api/track?stats=7'); } catch { /* shown as unknown */ } renderDashboard(); }
-loadHooks.push(() => { loadSecurityInfo(); loadStats7(); loadMessages(); startPolling(); });
+loadHooks.push(() => { loadSecurityInfo(); loadStats7(); loadMessages(); });
 
 /* ---------- Inbox ---------- */
 function updateBadge() {
@@ -11,8 +11,9 @@ function updateBadge() {
   b.hidden = !n; b.textContent = n;
 }
 async function loadMessages() {
-  try { messages = (await api('/api/contact')).messages; messages.loaded = true; } catch { return; }
+  try { messages = (await api('/api/contact')).messages; messages.loaded = true; } catch { return false; }
   renderInbox(); updateBadge(); renderDashboard();
+  return true;
 }
 function renderInbox() {
   $('#inboxList').innerHTML = messages.length ? messages.map((m) => `
@@ -97,7 +98,7 @@ async function checkMessages() {
     if (lastMsgAt === null) lastMsgAt = t;
     else if (t > lastMsgAt) {
       const since = lastMsgAt;
-      await loadMessages();
+      if (!await loadMessages()) throw new Error('retry'); // keep the old marker so the alert is not lost
       const fresh = messages.filter((m) => m.t > since);
       if (fresh.length) {
         const text = fresh.length === 1 ? `New message from ${fresh[0].name}` : `${fresh.length} new messages`;
@@ -122,6 +123,7 @@ function notifyState() {
   $('#notifyBtn').hidden = !ok || p !== 'default';
   $('#notifyState').textContent = !ok ? 'This browser shows on-screen notices only.' : p === 'granted' ? 'Device notifications are on while this admin page is open.' : p === 'denied' ? 'Notifications are blocked in your browser settings.' : '';
 }
+if (navigator.serviceWorker && 'Notification' in window && Notification.permission === 'granted') navigator.serviceWorker.register('/sw.js').catch(() => {});
 $('#notifyBtn').onclick = async () => {
   if (navigator.serviceWorker) navigator.serviceWorker.register('/sw.js').catch(() => {});
   await Notification.requestPermission(); notifyState();

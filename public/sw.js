@@ -1,5 +1,5 @@
 // Offline support: the site shell and the last viewed pages keep working without a connection.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL = `shell-${VERSION}`, PAGES = `pages-${VERSION}`, ASSETS = `assets-${VERSION}`;
 const PRECACHE = ['/styles.css', '/theme.js', '/i18n.js', '/accent.js', '/common.js', '/consent.js', '/analytics.js', '/app.js', '/extras.js', '/contact.js', '/scroller.js', '/profile.js', '/live.js', '/pwa.js', '/subpage.js', '/fonts/inter-latin.woff2', '/icons/icon-192.png'];
 
